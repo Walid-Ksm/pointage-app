@@ -51,7 +51,9 @@ export default function AdminConges() {
                     <span className="material-symbols-outlined text-lg">person</span>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#1a1c1b] truncate">User ID: {c.userId?.slice(-6)}</p>
+                    <p className="text-sm font-semibold text-[#1a1c1b] truncate">
+                      {c.userPrenom || c.userNom ? `${c.userPrenom ?? ""} ${c.userNom ?? ""}`.trim() : `User ID: ${c.userId?.slice(-6)}`}
+                    </p>
                     <p className="text-xs text-[#3f4944] mt-0.5">
                       {new Date(c.dateDebut).toLocaleDateString("en-US", { month: "short", day: "numeric" })} —{" "}
                       {new Date(c.dateFin).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}

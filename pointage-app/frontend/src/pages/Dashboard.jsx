@@ -3,10 +3,22 @@ import { useEffect, useState } from "react"
 import api from "../api/axios"
 import { useNavigate } from "react-router-dom"
 
+const TOTAL_DAYS = 30
+
+// Compute SVG stroke-dasharray for a donut segment
+function donutDash(value, total, circumference = 100) {
+  if (total === 0) return "0 100"
+  const pct = Math.min((value / total) * circumference, circumference)
+  return `${pct.toFixed(2)} ${(circumference - pct).toFixed(2)}`
+}
+
 export default function Dashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [pointages, setPointages] = useState([])
+  const [leaveStats, setLeaveStats] = useState(null)
+  const [loadingLeave, setLoadingLeave] = useState(true)
+
   const heure = new Date().getHours()
   const salut = heure < 12 ? "Good morning" : heure < 18 ? "Good afternoon" : "Good evening"
   const today = new Date().toLocaleDateString("en-US", {
@@ -15,6 +27,10 @@ export default function Dashboard() {
 
   useEffect(() => {
     api.get("/pointage/historique").then(r => setPointages(r.data)).catch(() => {})
+    api.get("/conge/stats")
+      .then(r => setLeaveStats(r.data))
+      .catch(() => setLeaveStats({ totalDays: TOTAL_DAYS, daysUsed: 0, daysRemaining: TOTAL_DAYS, byType: {} }))
+      .finally(() => setLoadingLeave(false))
   }, [])
 
   const todayPointage = pointages.find(p =>
@@ -26,6 +42,17 @@ export default function Dashboard() {
     RETARD: "bg-[#ffdad6]/70 text-[#ba1a1a]",
     ABSENT: "bg-[#eeeeec] text-[#3f4944]",
   }[statut] || "bg-[#eeeeec] text-[#3f4944]")
+
+  // Derived leave values
+  const daysRemaining = leaveStats?.daysRemaining ?? TOTAL_DAYS
+  const daysUsed = leaveStats?.daysUsed ?? 0
+  const byType = leaveStats?.byType ?? {}
+  const usedPct = TOTAL_DAYS > 0 ? (daysUsed / TOTAL_DAYS) * 100 : 0
+
+  // Donut: used in red if >80%, amber if >50%, green otherwise
+  const donutColor = usedPct > 80 ? "#ba1a1a" : usedPct > 50 ? "#e6850e" : "#005440"
+
+  const typeLabels = { ANNUEL: "Annual", MALADIE: "Sick", EXCEPTIONNEL: "Exceptional" }
 
   return (
     <div className="flex flex-col gap-6 max-w-7xl">
@@ -71,35 +98,76 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {/* Leave balance */}
+        {/* Leave balance – dynamic */}
         <div className="md:col-span-4 bg-white rounded-xl shadow-level-1 p-6 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-4">
             <h3 className="text-xs font-semibold text-[#3f4944] uppercase tracking-wider">Leave Balance</h3>
             <button onClick={() => navigate("/conges")} className="text-[#005440] hover:bg-[#005440]/10 p-1.5 rounded-lg transition-colors">
               <span className="material-symbols-outlined text-lg">open_in_new</span>
             </button>
           </div>
-          <div className="flex items-center gap-6">
-            <div className="relative w-24 h-24 flex items-center justify-center shrink-0">
-              <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                <path className="text-[#e2e3e1]" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeWidth="3" />
-                <path className="text-[#005440]" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeDasharray="75, 100" strokeLinecap="round" strokeWidth="3" />
-              </svg>
-              <span className="absolute text-2xl font-bold text-[#1a1c1b]">12</span>
+
+          {loadingLeave ? (
+            <div className="flex-1 flex items-center justify-center">
+              <div className="w-20 h-20 rounded-full bg-[#eeeeec] animate-pulse" />
             </div>
-            <div>
-              <p className="text-lg font-semibold text-[#1a1c1b]">Days Available</p>
-              <p className="text-sm text-[#3f4944] mt-1">Out of 20 total</p>
-            </div>
-          </div>
-          <div className="mt-6 flex gap-3">
-            {[["Sick", "4"], ["Vacation", "8"]].map(([label, val]) => (
-              <div key={label} className="flex-1 bg-[#f4f4f2] rounded-lg p-3 text-center border border-[#bec9c3]/20">
-                <p className="text-xs text-[#3f4944] mb-1">{label}</p>
-                <p className="text-lg font-semibold text-[#1a1c1b]">{val}</p>
+          ) : (
+            <>
+              <div className="flex items-center gap-5">
+                {/* Donut */}
+                <div className="relative w-24 h-24 flex items-center justify-center shrink-0">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                    {/* Track */}
+                    <path className="text-[#e2e3e1]"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      fill="none" stroke="currentColor" strokeWidth="3" />
+                    {/* Used */}
+                    <path
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      fill="none"
+                      stroke={donutColor}
+                      strokeDasharray={donutDash(daysUsed, TOTAL_DAYS)}
+                      strokeLinecap="round"
+                      strokeWidth="3"
+                      style={{ transition: "stroke-dasharray 0.8s ease" }}
+                    />
+                  </svg>
+                  <div className="absolute text-center">
+                    <span className="text-xl font-bold text-[#1a1c1b] leading-none">{daysRemaining}</span>
+                    <p className="text-[9px] text-[#6f7a74] leading-tight">left</p>
+                  </div>
+                </div>
+
+                <div className="flex-1">
+                  <p className="text-base font-semibold text-[#1a1c1b]">{daysRemaining} Days Available</p>
+                  <p className="text-xs text-[#3f4944] mt-0.5">{daysUsed} used of {TOTAL_DAYS} total</p>
+                </div>
               </div>
-            ))}
-          </div>
+
+              {/* Breakdown by type */}
+              {Object.keys(byType).length > 0 && (
+                <div className="mt-4 flex gap-2 flex-wrap">
+                  {Object.entries(byType).map(([type, days]) => (
+                    <div key={type} className="flex-1 min-w-[70px] bg-[#f4f4f2] rounded-lg p-2.5 text-center border border-[#bec9c3]/20">
+                      <p className="text-[10px] text-[#3f4944] mb-0.5">{typeLabels[type] ?? type}</p>
+                      <p className="text-sm font-semibold text-[#1a1c1b]">{days}d</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {Object.keys(byType).length === 0 && (
+                <div className="mt-4 flex gap-2">
+                  {["Annual", "Sick", "Exceptional"].map(label => (
+                    <div key={label} className="flex-1 bg-[#f4f4f2] rounded-lg p-2.5 text-center border border-[#bec9c3]/20">
+                      <p className="text-[10px] text-[#3f4944] mb-0.5">{label}</p>
+                      <p className="text-sm font-semibold text-[#1a1c1b]">0d</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         {/* CTA */}

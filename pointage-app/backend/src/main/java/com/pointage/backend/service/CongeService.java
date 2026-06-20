@@ -1,6 +1,7 @@
 package com.pointage.backend.service;
 
 import com.pointage.backend.dto.CongeRequest;
+import com.pointage.backend.dto.CongeResponse;
 import com.pointage.backend.model.Conge;
 import com.pointage.backend.model.User;
 import com.pointage.backend.repository.CongeRepository;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -44,8 +46,17 @@ public class CongeService {
         return congeRepository.findByUserId(user.getId());
     }
 
-    public List<Conge> getTousLesConges() {
-        return congeRepository.findAll();
+    public List<CongeResponse> getTousLesConges() {
+        return congeRepository.findAll().stream().map(conge -> {
+            String nom = "";
+            String prenom = "";
+            var userOpt = userRepository.findById(conge.getUserId());
+            if (userOpt.isPresent()) {
+                nom = userOpt.get().getNom() != null ? userOpt.get().getNom() : "";
+                prenom = userOpt.get().getPrenom() != null ? userOpt.get().getPrenom() : "";
+            }
+            return CongeResponse.from(conge, nom, prenom);
+        }).collect(Collectors.toList());
     }
 
     public Conge traiterConge(String id, String decision, String commentaire) {

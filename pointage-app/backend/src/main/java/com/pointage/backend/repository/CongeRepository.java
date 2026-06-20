@@ -7,4 +7,5 @@ import java.util.List;
 public interface CongeRepository extends MongoRepository<Conge, String> {
     List<Conge> findByUserId(String userId);
     List<Conge> findByStatut(String statut);
+    List<Conge> findByStatutAndUserId(String statut, String userId);
 }
