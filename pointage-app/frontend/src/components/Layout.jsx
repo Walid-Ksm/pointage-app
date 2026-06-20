@@ -12,6 +12,8 @@ const titles = {
   "/admin/conges": "Leave Management",
   "/admin/employes": "Employees",
   "/admin/qrcode": "QR Code Generator",
+  "/admin/rapports": "Attendance Report",
+  "/admin/filtres": "Filters",
 }
 
 export default function Layout() {
@@ -20,7 +22,7 @@ export default function Layout() {
     <div className="min-h-screen bg-[#f9f9f7] text-[#1a1c1b] antialiased">
       <Sidebar />
       <TopBar title={titles[pathname] || "Pointage"} />
-      <main className="md:ml-64 mt-16 p-4 md:p-8 pb-24 md:pb-8 min-h-[calc(100vh-4rem)] overflow-y-auto">
+      <main className="md:ml-64 mt-14 sm:mt-16 p-3 sm:p-4 md:p-8 pb-24 md:pb-8 min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] overflow-x-hidden">
         <Outlet />
       </main>
       <BottomNav />

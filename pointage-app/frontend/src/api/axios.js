@@ -14,8 +14,9 @@ api.interceptors.request.use(config => {
 api.interceptors.response.use(
   res => res,
   err => {
-    if (err.response?.status === 401) {
-      localStorage.removeItem('token')
+    // Only force logout if we truly have no token (genuine 401),
+    // not on transient errors (SW cache, network blip, etc.)
+    if (err.response?.status === 401 && !localStorage.getItem('token')) {
       localStorage.removeItem('user')
       window.location.href = '/login'
     }

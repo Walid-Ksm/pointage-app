@@ -19,7 +19,7 @@ export default function Login() {
     try {
       const { data } = await api.post("/auth/login", { email, password })
       login(data)
-      navigate("/dashboard")
+      navigate(data.role === "ADMIN" ? "/admin/dashboard" : "/dashboard")
     } catch {
       setError("Invalid email or password")
     } finally {

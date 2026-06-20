@@ -26,9 +26,16 @@ const NavItem = ({ to, icon, label }) => (
   </NavLink>
 )
 
+const SectionLabel = ({ label }) => (
+  <p className="px-4 text-[10px] font-semibold text-[#c1c7cf]/30 uppercase tracking-widest mb-1 mt-3">
+    {label}
+  </p>
+)
+
 export default function Sidebar() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const isAdmin = user?.role === "ADMIN"
 
   return (
     <nav className="fixed h-screen w-64 left-0 top-0 bg-[#2f3130]/90 backdrop-blur-xl border-r border-white/5 shadow-xl hidden md:flex flex-col p-4 gap-1 z-50">
@@ -40,28 +47,29 @@ export default function Sidebar() {
         <div>
           <h1 className="text-lg font-bold text-[#84d6b9] tracking-tight leading-none">Pointage</h1>
           <p className="text-[10px] text-[#c1c7cf]/50 mt-1">
-            {user?.role === "ADMIN" ? "Admin Console" : "Employee Portal"}
+            {isAdmin ? "Admin Console" : "Employee Portal"}
           </p>
         </div>
       </div>
 
       {/* Nav */}
       <div className="flex-1 flex flex-col gap-1">
-        <NavItem to="/dashboard" icon="dashboard" label="Dashboard" />
-        <NavItem to="/pointage" icon="fingerprint" label="Check-in" />
-        <NavItem to="/historique" icon="calendar_today" label="Attendance" />
-        <NavItem to="/conges" icon="beach_access" label="Leave" />
-
-        {user?.role === "ADMIN" && (
+        {isAdmin ? (
           <>
-            <div className="my-3 border-t border-white/10" />
-            <p className="px-4 text-[10px] font-semibold text-[#c1c7cf]/30 uppercase tracking-widest mb-1">
-              Admin
-            </p>
-            <NavItem to="/admin/dashboard" icon="analytics" label="Overview" />
-            <NavItem to="/admin/conges" icon="event_busy" label="Leave Mgmt" />
-            <NavItem to="/admin/employes" icon="groups" label="Employees" />
-            <NavItem to="/admin/qrcode" icon="qr_code_2" label="QR Code" />
+            <SectionLabel label="Admin" />
+            <NavItem to="/admin/dashboard"   icon="dashboard"    label="Dashboard" />
+            <NavItem to="/admin/employes"    icon="groups"       label="Liste employés" />
+            <NavItem to="/admin/conges"      icon="event_busy"   label="Gestion congés" />
+            <NavItem to="/admin/qrcode"      icon="qr_code_2"    label="QR Code" />
+            <NavItem to="/admin/rapports"    icon="bar_chart"    label="Rapport pointage" />
+            <NavItem to="/admin/filtres"     icon="filter_list"  label="Filtres" />
+          </>
+        ) : (
+          <>
+            <NavItem to="/dashboard"   icon="dashboard"        label="Dashboard" />
+            <NavItem to="/pointage"    icon="fingerprint"      label="Check-in" />
+            <NavItem to="/historique"  icon="calendar_today"   label="Attendance" />
+            <NavItem to="/conges"      icon="beach_access"     label="Leave" />
           </>
         )}
       </div>
